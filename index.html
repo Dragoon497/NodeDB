@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Colors</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>User Colors Database</h1>
+
+  <h2>Users Table</h2>
+  <table id="usersTable" border="1">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>User</th>
+        <th>Password</th>
+        <th>Color</th>
+      </tr>
+    </thead>
+    <tbody id="usersBody">
+    </tbody>
+  </table>
+  <div id="pagination">
+    <div class="page-nav">
+      <button id="prevBtn">Previous</button>
+      <span id="pageInfo"></span>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="page-jump">
+      <input type="number" id="pageInput" min="1">
+      <button id="goBtn">Go</button>
+    </div>
+  </div>
+
+  <h2>Add New User</h2>
+  <form id="addUserForm">
+    <label for="user">User:</label>
+    <input type="text" id="user" name="user" required><br>
+    <label for="password">Password:</label>
+    <input type="password" id="password" name="password" required><br>
+    <label for="color">Color:</label>
+    <input type="color" id="color" name="color" required><br>
+    <button type="submit">Add User</button>
+  </form>
+
+  <h2>Login</h2>
+  <form id="loginForm">
+    <label for="loginUser">User:</label>
+    <input type="text" id="loginUser" name="user" required><br>
+    <label for="loginPassword">Password:</label>
+    <input type="password" id="loginPassword" name="password" required><br>
+    <button type="submit">Login</button>
+  </form>
+
+  <script>
+    // Load users on page load
+    let currentPage = 0;
+    const pageSize = 5;
+    let totalPages = 0;
+    loadUsers();
+
+    // Set background color from cookie
+    const bgcolor = getCookie('bgcolor');
+    if (bgcolor) {
+      document.body.style.backgroundColor = bgcolor;
+    }
+
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(';').shift();
+    }
+
+    function loadUsers(page = currentPage) {
+      const offset = page * pageSize;
+      fetch(`/users?limit=${pageSize}&offset=${offset}`)
+        .then(response => response.json())
+        .then(data => {
+          const tbody = document.getElementById('usersBody');
+          tbody.innerHTML = '';
+          data.users.forEach(user => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${user.id}</td>
+              <td>${user.user}</td>
+              <td>${user.password}</td>
+              <td>${user.color}</td>
+            `;
+            tbody.appendChild(row);
+          });
+          totalPages = Math.ceil(data.total / pageSize);
+          document.getElementById('pageInfo').textContent = `Page ${page + 1} of ${totalPages}`;
+          document.getElementById('prevBtn').disabled = page === 0;
+          document.getElementById('nextBtn').disabled = page >= totalPages - 1;
+          const pageInput = document.getElementById('pageInput');
+          pageInput.value = page + 1;
+          pageInput.max = totalPages;
+        })
+        .catch(error => console.error('Error loading users:', error));
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentPage > 0) {
+        currentPage--;
+        loadUsers();
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (currentPage < totalPages - 1) {
+        currentPage++;
+        loadUsers();
+      }
+    });
+
+    document.getElementById('goBtn').addEventListener('click', () => {
+      const pageNum = parseInt(document.getElementById('pageInput').value);
+      if (pageNum >= 1 && pageNum <= totalPages) {
+        currentPage = pageNum - 1;
+        loadUsers();
+      }
+    });
+
+    document.getElementById('addUserForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const data = {
+        user: this.user.value,
+        password: this.password.value,
+        color: this.color.value
+      };
+      fetch('/add-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          loadUsers(); // Reload table
+          this.reset();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      })
+      .catch(error => console.error('Error adding user:', error));
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const data = {
+        user: this.user.value,
+        password: this.password.value
+      };
+      fetch('/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          document.body.style.backgroundColor = data.color;
+          alert('Logged in! Background color set.');
+        } else {
+          alert('Error: ' + data.error);
+        }
+      })
+      .catch(error => console.error('Error logging in:', error));
+    });
+  </script>
+</body>
+</html>

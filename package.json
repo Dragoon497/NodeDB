@@ -1,0 +1,14 @@
+{
+  "name": "node-baza",
+  "version": "1.0.0",
+  "description": "Express server with MySQL and HTML client",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mysql2": "^3.6.5",
+    "cookie-parser": "^1.4.6"
+  }
+}
